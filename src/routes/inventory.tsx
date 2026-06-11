@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { LayoutGrid, List, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { VehicleCard } from "@/components/site/VehicleCard";
-import { vehicles } from "@/data/vehicles";
+import { fetchVehicles } from "@/lib/vehicles-api";
 
 export const Route = createFileRoute("/inventory")({
   head: () => ({
@@ -17,10 +18,7 @@ export const Route = createFileRoute("/inventory")({
           "Browse our full inventory of vintage and collector cars. Filter by make, model, year, price, mileage, and body style.",
       },
       { property: "og:title", content: "Inventory — Tank's Timeless Classics" },
-      {
-        property: "og:description",
-        content: "Curated vintage and collector cars available now.",
-      },
+      { property: "og:description", content: "Curated vintage and collector cars available now." },
     ],
   }),
   validateSearch: (s: Record<string, unknown>) => ({
@@ -30,13 +28,14 @@ export const Route = createFileRoute("/inventory")({
   component: Inventory,
 });
 
-const makes = Array.from(new Set(vehicles.map((v) => v.make))).sort();
-const bodyStyles = Array.from(new Set(vehicles.map((v) => v.bodyStyle))).sort();
-
 type Sort = "price-asc" | "price-desc" | "year-desc" | "mileage-asc" | "recent";
 
 function Inventory() {
   const initial = Route.useSearch();
+  const { data: vehicles = [], isLoading } = useQuery({
+    queryKey: ["vehicles-public"],
+    queryFn: fetchVehicles,
+  });
   const [layout, setLayout] = useState<"grid" | "list">("grid");
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState({
@@ -49,6 +48,9 @@ function Inventory() {
     minYear: "",
   });
   const [sort, setSort] = useState<Sort>("recent");
+
+  const makes = useMemo(() => Array.from(new Set(vehicles.map((v) => v.make))).sort(), [vehicles]);
+  const bodyStyles = useMemo(() => Array.from(new Set(vehicles.map((v) => v.bodyStyle).filter(Boolean))).sort(), [vehicles]);
 
   const filtered = useMemo(() => {
     const q = filters.q.trim().toLowerCase();
@@ -72,14 +74,13 @@ function Inventory() {
       case "mileage-asc": list = [...list].sort((a, b) => a.mileage - b.mileage); break;
     }
     return list;
-  }, [filters, sort]);
+  }, [filters, sort, vehicles]);
 
   const reset = () =>
     setFilters({ q: "", make: "", bodyStyle: "", minPrice: "", maxPrice: "", maxMileage: "", minYear: "" });
 
   return (
     <div className="bg-secondary/30 min-h-[80vh]">
-      {/* Banner */}
       <div className="bg-[var(--gradient-hero)] text-primary-foreground">
         <div className="container-page py-12 md:py-16">
           <div className="text-xs uppercase tracking-[0.22em] font-semibold text-primary-foreground/70">Inventory</div>
@@ -91,7 +92,6 @@ function Inventory() {
       </div>
 
       <div className="container-page py-8 md:py-12 grid gap-6 lg:grid-cols-[280px_1fr]">
-        {/* Filters */}
         <aside className={`${showFilters ? "block" : "hidden"} lg:block`}>
           <Card className="p-5 lg:sticky lg:top-20">
             <div className="flex items-center justify-between">
@@ -130,19 +130,13 @@ function Inventory() {
           </Card>
         </aside>
 
-        {/* Results */}
         <section>
           <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div className="text-sm text-muted-foreground">
               Showing <span className="font-semibold text-foreground">{filtered.length}</span> of {vehicles.length} vehicles
             </div>
             <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                className="lg:hidden gap-2"
-                onClick={() => setShowFilters((s) => !s)}
-              >
+              <Button size="sm" variant="outline" className="lg:hidden gap-2" onClick={() => setShowFilters((s) => !s)}>
                 {showFilters ? <X className="h-4 w-4" /> : <SlidersHorizontal className="h-4 w-4" />}
                 Filters
               </Button>
@@ -176,7 +170,9 @@ function Inventory() {
             </div>
           </div>
 
-          {filtered.length === 0 ? (
+          {isLoading ? (
+            <Card className="p-12 text-center text-muted-foreground">Loading inventory…</Card>
+          ) : filtered.length === 0 ? (
             <Card className="p-12 text-center">
               <p className="text-muted-foreground">No vehicles match your filters.</p>
               <Button variant="outline" className="mt-4" onClick={reset}>Reset filters</Button>
