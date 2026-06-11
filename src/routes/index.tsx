@@ -11,12 +11,13 @@ import {
   Phone,
   Mail,
 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { VehicleCard } from "@/components/site/VehicleCard";
 import { SectionHeading } from "@/components/site/SectionHeading";
-import { useQuery } from "@tanstack/react-query";
 import { fetchFeaturedVehicles, fetchVehicles } from "@/lib/vehicles-api";
 import heroImage from "@/assets/hero-classic.jpg";
 
@@ -39,9 +40,15 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-const makes = Array.from(new Set(vehicles.map((v) => v.make))).sort();
-
 function Home() {
+  const { data: vehicles = [] } = useQuery({ queryKey: ["vehicles"], queryFn: fetchVehicles });
+  const { data: featured = [] } = useQuery({ queryKey: ["vehicles", "featured"], queryFn: fetchFeaturedVehicles });
+  const makes = useMemo(
+    () => Array.from(new Set(vehicles.map((v) => v.make))).sort(),
+    [vehicles],
+  );
+  const featuredVehicles = (featured.length ? featured : vehicles).slice(0, 3);
+
   return (
     <>
       {/* Hero */}
@@ -60,7 +67,7 @@ function Home() {
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background/80 backdrop-blur px-3 py-1 text-xs font-medium text-foreground">
               <span className="h-1.5 w-1.5 rounded-full bg-success" />
-              Now showing 24+ hand-picked classics
+              Hand-picked vintage & collector cars
             </div>
             <h1 className="mt-5 font-display text-4xl md:text-6xl lg:text-7xl font-semibold text-foreground text-balance leading-[1.05]">
               Timeless machines.{" "}
@@ -135,23 +142,25 @@ function Home() {
       </section>
 
       {/* Featured */}
-      <section className="container-page py-16 md:py-24">
-        <SectionHeading
-          eyebrow="Featured"
-          title="This week's headliners"
-          subtitle="A rotating selection of our finest current arrivals."
-          action={
-            <Button asChild variant="ghost" className="gap-1">
-              <Link to="/inventory">View all <ArrowRight className="h-4 w-4" /></Link>
-            </Button>
-          }
-        />
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {featuredVehicles.map((v) => (
-            <VehicleCard key={v.stock} v={v} />
-          ))}
-        </div>
-      </section>
+      {featuredVehicles.length > 0 && (
+        <section className="container-page py-16 md:py-24">
+          <SectionHeading
+            eyebrow="Featured"
+            title="This week's headliners"
+            subtitle="A rotating selection of our finest current arrivals."
+            action={
+              <Button asChild variant="ghost" className="gap-1">
+                <Link to="/inventory">View all <ArrowRight className="h-4 w-4" /></Link>
+              </Button>
+            }
+          />
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {featuredVehicles.map((v) => (
+              <VehicleCard key={v.stock} v={v} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Financing CTA */}
       <section id="financing" className="container-page pb-16 md:pb-24">
@@ -304,23 +313,6 @@ function Home() {
 }
 
 function PaymentEstimator() {
-  return (
-    <form
-      className="mt-4 space-y-3 text-sm"
-      onSubmit={(e) => e.preventDefault()}
-    >
-      <EstimatorRow />
-    </form>
-  );
-}
-
-function EstimatorRow() {
-  // simple, self-contained calculator
-  return <Calc />;
-}
-
-import { useState, useMemo } from "react";
-function Calc() {
   const [price, setPrice] = useState(55000);
   const [down, setDown] = useState(10000);
   const [rate, setRate] = useState(6.49);
@@ -333,7 +325,7 @@ function Calc() {
     return (p * r) / (1 - Math.pow(1 + r, -n));
   }, [price, down, rate, term]);
   return (
-    <div className="space-y-3">
+    <form className="mt-4 space-y-3 text-sm" onSubmit={(e) => e.preventDefault()}>
       <div className="grid grid-cols-2 gap-3">
         <label className="text-xs">
           Vehicle price
@@ -358,6 +350,6 @@ function Calc() {
           ${payment.toLocaleString(undefined, { maximumFractionDigits: 0 })}
         </span>
       </div>
-    </div>
+    </form>
   );
 }
