@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { Menu, X, Phone } from "lucide-react";
+import { Menu, X, Phone, LayoutDashboard, LogIn } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
 
 const nav = [
   { to: "/", label: "Home" },
@@ -12,6 +13,7 @@ const nav = [
 
 export function Header() {
   const [open, setOpen] = useState(false);
+  const { user, isAdmin } = useAuth();
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
       <div className="container-page flex h-16 items-center justify-between gap-4">
@@ -42,6 +44,15 @@ export function Header() {
             <Phone className="h-4 w-4 text-primary" />
             (555) 555-0199
           </a>
+          {isAdmin ? (
+            <Button asChild size="sm" variant="outline" className="hidden md:inline-flex">
+              <Link to="/admin"><LayoutDashboard className="h-4 w-4" /> Admin</Link>
+            </Button>
+          ) : !user ? (
+            <Button asChild size="sm" variant="ghost" className="hidden md:inline-flex">
+              <Link to="/auth"><LogIn className="h-4 w-4" /> Sign in</Link>
+            </Button>
+          ) : null}
           <Button asChild size="sm" className="hidden md:inline-flex">
             <Link to="/inventory">Browse Inventory</Link>
           </Button>
@@ -71,6 +82,11 @@ export function Header() {
               </Link>
             ))}
             <a href="tel:+15555550199" className="px-3 py-3 text-base font-medium text-primary">Call (555) 555-0199</a>
+            {isAdmin ? (
+              <Link to="/admin" onClick={() => setOpen(false)} className="px-3 py-3 text-base font-medium rounded-md hover:bg-accent">Admin dashboard</Link>
+            ) : !user ? (
+              <Link to="/auth" onClick={() => setOpen(false)} className="px-3 py-3 text-base font-medium rounded-md hover:bg-accent">Sign in</Link>
+            ) : null}
           </nav>
         </div>
       )}
