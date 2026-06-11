@@ -1,5 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
   Calendar,
@@ -18,12 +19,13 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { formatMiles, formatPrice, getVehicleByStock } from "@/data/vehicles";
+import { formatMiles, formatPrice } from "@/data/vehicles";
+import { fetchVehicleByStock } from "@/lib/vehicles-api";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/vehicles/$stock")({
-  loader: ({ params }) => {
-    const v = getVehicleByStock(params.stock);
+  loader: async ({ params }) => {
+    const v = await fetchVehicleByStock(params.stock);
     if (!v) throw notFound();
     return { vehicle: v };
   },
@@ -38,8 +40,8 @@ export const Route = createFileRoute("/vehicles/$stock")({
         { name: "description", content: desc },
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
-        { property: "og:image", content: v.photos[0] },
-        { name: "twitter:image", content: v.photos[0] },
+        { property: "og:image", content: v.photos[0] ?? "" },
+        { name: "twitter:image", content: v.photos[0] ?? "" },
       ],
     };
   },
@@ -60,8 +62,16 @@ export const Route = createFileRoute("/vehicles/$stock")({
 });
 
 function VehicleDetail() {
-  const { vehicle: v } = Route.useLoaderData();
+  const { stock } = Route.useParams();
+  const initial = Route.useLoaderData();
+  const { data: v = initial.vehicle } = useQuery({
+    queryKey: ["vehicle-public", stock],
+    queryFn: () => fetchVehicleByStock(stock),
+    initialData: initial.vehicle,
+  });
   const [active, setActive] = useState(0);
+
+  if (!v) return null;
 
   const share = async () => {
     const url = typeof window !== "undefined" ? window.location.href : "";
@@ -85,15 +95,12 @@ function VehicleDetail() {
       </div>
 
       <div className="container-page pb-16 grid gap-8 lg:grid-cols-[1.5fr_1fr]">
-        {/* Gallery + details */}
         <div>
           <Card className="overflow-hidden p-0">
             <div className="relative aspect-[16/10] bg-muted">
-              <img
-                src={v.photos[active]}
-                alt={`${v.year} ${v.make} ${v.model}`}
-                className="h-full w-full object-cover"
-              />
+              {v.photos[active] && (
+                <img src={v.photos[active]} alt={`${v.year} ${v.make} ${v.model}`} className="h-full w-full object-cover" />
+              )}
               <div className="absolute left-4 top-4 flex gap-2">
                 {v.status === "sold" && <Badge className="bg-foreground text-background">Sold</Badge>}
                 {v.status === "pending" && <Badge className="bg-warning text-warning-foreground">Sale Pending</Badge>}
@@ -102,7 +109,7 @@ function VehicleDetail() {
             </div>
             {v.photos.length > 1 && (
               <div className="p-3 flex gap-2 overflow-x-auto">
-                {v.photos.map((p: string, i: number) => (
+                {v.photos.map((p, i) => (
                   <button
                     key={i}
                     onClick={() => setActive(i)}
@@ -133,7 +140,6 @@ function VehicleDetail() {
             <Button variant="outline" size="sm" onClick={print} className="gap-2"><Printer className="h-4 w-4" />Print</Button>
           </div>
 
-          {/* Specs */}
           <Card className="mt-6 p-6">
             <h2 className="font-display text-xl font-semibold">Specifications</h2>
             <dl className="mt-5 grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
@@ -157,14 +163,13 @@ function VehicleDetail() {
           <Card className="mt-6 p-6">
             <h2 className="font-display text-xl font-semibold">Features & options</h2>
             <ul className="mt-4 grid sm:grid-cols-2 gap-2 text-sm">
-              {v.features.map((f: string) => (
+              {v.features.map((f) => (
                 <li key={f} className="flex gap-2"><CheckCircle2 className="h-4 w-4 mt-0.5 text-success shrink-0" />{f}</li>
               ))}
             </ul>
           </Card>
         </div>
 
-        {/* Sidebar */}
         <aside className="space-y-6 lg:sticky lg:top-20 self-start">
           <Card className="p-6">
             <h2 className="font-display text-lg font-semibold">Schedule a test drive</h2>
@@ -227,11 +232,7 @@ function LeadForm({ kind, stock }: { kind: "test-drive" | "financing"; stock: st
       <Input name="email" type="email" placeholder="Email" required />
       <Input name="phone" type="tel" placeholder="Phone" />
       {kind === "test-drive" && <Input name="date" type="date" />}
-      <Textarea
-        name="message"
-        placeholder={kind === "test-drive" ? "Anything we should know?" : "Tell us about your situation"}
-        rows={3}
-      />
+      <Textarea name="message" placeholder={kind === "test-drive" ? "Anything we should know?" : "Tell us about your situation"} rows={3} />
       <Button type="submit" className="w-full" disabled={submitting}>
         {submitting ? "Sending…" : kind === "test-drive" ? "Request Test Drive" : "Get Pre-Qualified"}
       </Button>
