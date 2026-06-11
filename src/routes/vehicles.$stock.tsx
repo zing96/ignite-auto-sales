@@ -109,7 +109,7 @@ function VehicleDetail() {
             </div>
             {v.photos.length > 1 && (
               <div className="p-3 flex gap-2 overflow-x-auto">
-                {v.photos.map((p, i) => (
+                {v.photos.map((p: string, i: number) => (
                   <button
                     key={i}
                     onClick={() => setActive(i)}
@@ -163,7 +163,7 @@ function VehicleDetail() {
           <Card className="mt-6 p-6">
             <h2 className="font-display text-xl font-semibold">Features & options</h2>
             <ul className="mt-4 grid sm:grid-cols-2 gap-2 text-sm">
-              {v.features.map((f) => (
+              {v.features.map((f: string) => (
                 <li key={f} className="flex gap-2"><CheckCircle2 className="h-4 w-4 mt-0.5 text-success shrink-0" />{f}</li>
               ))}
             </ul>

@@ -16,7 +16,8 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { VehicleCard } from "@/components/site/VehicleCard";
 import { SectionHeading } from "@/components/site/SectionHeading";
-import { featuredVehicles, vehicles } from "@/data/vehicles";
+import { useQuery } from "@tanstack/react-query";
+import { fetchFeaturedVehicles, fetchVehicles } from "@/lib/vehicles-api";
 import heroImage from "@/assets/hero-classic.jpg";
 
 export const Route = createFileRoute("/")({
