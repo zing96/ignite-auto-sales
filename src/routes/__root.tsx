@@ -94,6 +94,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Tank's Timeless Classics — Vintage & Collector Cars" },
+      { name: "description", content: "Auto Ease is a mobile-first used car dealership website that simplifies inventory management and generates leads." },
+      { property: "og:description", content: "Auto Ease is a mobile-first used car dealership website that simplifies inventory management and generates leads." },
+      { name: "twitter:description", content: "Auto Ease is a mobile-first used car dealership website that simplifies inventory management and generates leads." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/54ce58b2-1cf3-45d1-af44-c330b52fc2b4/id-preview-a11c58a8--049f76bd-edf6-429c-a30c-027a36d6d68b.lovable.app-1781201550497.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/54ce58b2-1cf3-45d1-af44-c330b52fc2b4/id-preview-a11c58a8--049f76bd-edf6-429c-a30c-027a36d6d68b.lovable.app-1781201550497.png" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
